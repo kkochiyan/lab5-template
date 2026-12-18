@@ -1,0 +1,10 @@
+{
+  "name": "lab5-hotel-api-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --env-file=../../.env run.cjs"
+  },
+  "devDependencies": {
+    "newman": "6.2.3"
+  }
+}

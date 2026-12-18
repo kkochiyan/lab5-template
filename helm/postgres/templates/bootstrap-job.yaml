@@ -1,0 +1,55 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-bootstrap
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 240
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: bootstrap
+          image: {{ .Values.image | quote }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              until pg_isready -q; do sleep 2; done
+              {{- range $index, $db := .Values.databases }}
+              APP_PASSWORD="$APP_PASSWORD_{{ $index }}" psql -X -v ON_ERROR_STOP=1 \
+                -v app_db={{ $db.name | squote }} -v app_user={{ $db.user | squote }} \
+                -f /bootstrap/bootstrap.sql
+              {{- end }}
+          env:
+            - name: PGHOST
+              value: {{ .Release.Name | quote }}
+            - name: PGUSER
+              value: postgres
+            - name: PGDATABASE
+              value: postgres
+            - name: PGCONNECT_TIMEOUT
+              value: "5"
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.adminSecretName | quote }}
+                  key: password
+            {{- range $index, $db := .Values.databases }}
+            - name: APP_PASSWORD_{{ $index }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $db.secretName | quote }}
+                  key: password
+            {{- end }}
+          volumeMounts:
+            - name: bootstrap
+              mountPath: /bootstrap
+              readOnly: true
+      volumes:
+        - name: bootstrap
+          configMap:
+            name: {{ .Release.Name }}-bootstrap

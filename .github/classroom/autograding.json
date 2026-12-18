@@ -2,8 +2,8 @@
   "tests": [
     {
       "name": "Run Postman",
-      "setup": "",
-      "run": "newman run -e <variant>/postman/environment.json <variant>/postman/collection.json",
+      "setup": "npm ci --prefix v2/postman --ignore-scripts --no-audit --no-fund",
+      "run": "npm test --prefix v2/postman",
       "input": "",
       "output": "",
       "comparison": "included",

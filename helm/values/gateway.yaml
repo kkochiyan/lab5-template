@@ -1,0 +1,15 @@
+image:
+  tag: gateway-dev
+
+containerPort: 8080
+
+env:
+  RESERVATION_SERVICE_HOST: reservation
+  RESERVATION_SERVICE_PORT: "8070"
+  PAYMENT_SERVICE_HOST: payment
+  PAYMENT_SERVICE_PORT: "8060"
+  LOYALTY_SERVICE_HOST: loyalty
+  LOYALTY_SERVICE_PORT: "8050"
+
+ingress:
+  enabled: true

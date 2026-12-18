@@ -1,0 +1,9 @@
+# All service images use the repository root as the build context.
+**
+!shared/pyproject.toml
+!shared/rsoi_auth/*.py
+!*-service/requirements.txt
+!*-service/app/**/*.py
+!*-service/alembic.ini
+!*-service/migrations/**/*.py
+!*-service/seed.sql

@@ -58,18 +58,19 @@ npm test --prefix v2/postman
 и `dev`, при pull request в `master` и вручную через **Run workflow**.
 После сборки, unit-тестов и проверки Helm задание **Autograding** запускает
 Docker Compose на отдельной машине с временными паролями и чистой БД.
-Оно ждёт готовности сервисов, проверяет JWT и запускает ту же коллекцию через
-Newman. На вкладке **Actions** открой шаг **Run Postman tests (v2)** для просмотра
-результатов. При ошибке workflow покажет логи контейнеров. В конце он удалит
-тестовый стенд вместе с данными.
+Оно ждёт готовности сервисов и проверяет JWT. Затем `education/autograding@v1`
+по [autograding.json](.github/classroom/autograding.json) устанавливает Newman
+и запускает коллекцию варианта 2. В **Actions → Autograding → Run Postman tests (v2)**
+после успешного выполнения всех 16 запросов появятся единороги и `Points 10/10`.
+При ошибке или неполном прогоне задание завершится с ошибкой. В конце workflow
+удалит тестовый стенд вместе с данными.
 
 Для самих тестов секреты репозитория не нужны. [Облачный деплой из Actions](DEPLOY.md#деплой-из-github-actions)
 включается отдельно для push в `master`. Он обновляет приложения и проверяет
 их через Ingress в уже существующем кластере. После успешных тестов при push
 в `master` шаг из шаблона ставит отметку за ЛР 5 в Google Sheets, только если
 настроен секрет `GOOGLE_API_KEY`. GitHub [закрыл Classroom](https://github.blog/changelog/2026-08-27-github-classroom-deprecated/),
-поэтому результат смотри в Actions. В [autograding.json](.github/classroom/autograding.json)
-сохранены команды проверки варианта 2 и шкала оценивания из задания.
+поэтому результат смотри в Actions.
 
 ### Формулировка
 

@@ -53,6 +53,10 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      checks: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -62,9 +66,6 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: v2/postman/package-lock.json
-      - name: Install Newman
-        run: npm ci --prefix v2/postman --ignore-scripts --no-audit --no-fund
-
       - name: Generate temporary Keycloak credentials
         id: credentials
         run: |
@@ -89,7 +90,10 @@ jobs:
       - name: Verify JWT and access to all four services
         run: node --env-file=.env keycloak/check-token.mjs --services
       - name: Run Postman tests (v2)
-        run: npm test --prefix v2/postman
+        uses: education/autograding@v1
+        with:
+          # Fork PRs can run the tests and print the score but cannot update checks.
+          token: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
 
       - name: Show service diagnostics
         if: failure() && steps.credentials.outcome == 'success'

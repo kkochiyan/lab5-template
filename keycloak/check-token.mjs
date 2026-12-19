@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { createPublicKey, randomUUID, verify } from "node:crypto";
 
-const issuer = "http://localhost:8090/realms/rsoi";
+// A pod reaches Keycloak by its service name, while OIDC advertises the public issuer.
+const issuer = process.env.JWT_ISSUER || "http://localhost:8090/realms/rsoi";
+const realmUrl = process.env.KEYCLOAK_URL
+  ? `${process.env.KEYCLOAK_URL.replace(/\/+$/, "")}/realms/rsoi`
+  : issuer;
 const client = "hotel-booking";
 const username = "testuser";
 
@@ -12,20 +16,20 @@ async function request(url, body) {
     redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
-  assert(response.ok, `Keycloak вернул HTTP ${response.status} для ${url}`);
+  assert(response.ok, `Keycloak вернул HTTP ${response.status}`);
   return response.json();
 }
 
 async function checkServices(accessToken) {
   const targets = [
-    ["Gateway", 8080, "/api/v1/hotels", 200],
-    ["Reservation", 8070, "/internal/v1/hotels", 200],
-    ["Loyalty", 8050, "/internal/v1/loyalty", 200],
+    ["Gateway", process.env.SERVICE_URL || "http://127.0.0.1:8080", "/api/v1/hotels", 200],
+    ["Reservation", process.env.RESERVATION_URL || "http://127.0.0.1:8070", "/internal/v1/hotels", 200],
+    ["Loyalty", process.env.LOYALTY_URL || "http://127.0.0.1:8050", "/internal/v1/loyalty", 200],
     // A random UUID checks access without creating or changing any payments.
-    ["Payment", 8060, `/internal/v1/payments/${randomUUID()}`, 404],
+    ["Payment", process.env.PAYMENT_URL || "http://127.0.0.1:8060", `/internal/v1/payments/${randomUUID()}`, 404],
   ];
-  for (const [service, port, path, expected] of targets) {
-    const url = `http://127.0.0.1:${port}${path}`;
+  for (const [service, base, path, expected] of targets) {
+    const url = base.replace(/\/+$/, "") + path;
     for (const [token, status] of [[null, 401], [accessToken, expected]]) {
       const response = await fetch(url, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -43,13 +47,14 @@ async function checkToken() {
   const { KEYCLOAK_CLIENT_SECRET: secret, KEYCLOAK_TEST_PASSWORD: password } = process.env;
   assert(secret && password, "Задайте KEYCLOAK_CLIENT_SECRET и KEYCLOAK_TEST_PASSWORD в .env");
 
-  const oidc = await request(`${issuer}/.well-known/openid-configuration`);
-  const base = `${issuer}/protocol/openid-connect`;
+  const oidc = await request(`${realmUrl}/.well-known/openid-configuration`);
+  const canonical = `${issuer}/protocol/openid-connect`;
+  const base = `${realmUrl}/protocol/openid-connect`;
   assert(oidc.issuer === issuer, "Неверный issuer в конфигурации OIDC");
-  assert(oidc.token_endpoint === `${base}/token`, "Неверный адрес получения токена");
-  assert(oidc.jwks_uri === `${base}/certs`, "Неверный адрес JWKS");
+  assert(oidc.token_endpoint === `${canonical}/token`, "Неверный адрес получения токена");
+  assert(oidc.jwks_uri === `${canonical}/certs`, "Неверный адрес JWKS");
 
-  const { access_token } = await request(oidc.token_endpoint, new URLSearchParams({
+  const { access_token } = await request(`${base}/token`, new URLSearchParams({
     grant_type: "password", client_id: client, client_secret: secret,
     username, password, scope: "openid profile email",
   }));
@@ -60,7 +65,7 @@ async function checkToken() {
   const { alg, kid } = JSON.parse(Buffer.from(header, "base64url"));
   assert(alg === "RS256" && kid, "Ожидается подпись RS256 с идентификатором ключа");
 
-  const { keys } = await request(oidc.jwks_uri);
+  const { keys } = await request(`${base}/certs`);
   const jwk = keys.find(k => k.kid === kid && k.use === "sig" && k.kty === "RSA" && k.alg === alg);
   assert(jwk, "Ключ подписи не найден в JWKS");
   const key = createPublicKey({ key: jwk, format: "jwk" });

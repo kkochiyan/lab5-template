@@ -33,8 +33,20 @@ jobs:
       - name: Validate Helm manifests
         run: |
           helm lint helm/postgres
+          helm lint helm/keycloak --set-file realm=keycloak/rsoi-realm.json
           helm lint helm/service -f "helm/values/$SERVICE.yaml"
           helm template "$SERVICE" helm/service -f "helm/values/$SERVICE.yaml" >/dev/null
+      - name: Publish tested image to Yandex Cloud Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && vars.LAB5_REGISTRY_ID != ''
+        env:
+          REGISTRY_ID: ${{ vars.LAB5_REGISTRY_ID }}
+          PUSH_KEY: ${{ secrets.LAB5_PUSH_KEY }}
+        run: |
+          [[ "$REGISTRY_ID" =~ ^[a-z0-9]+$ ]]
+          image="registry.yandexcloud.net/$REGISTRY_ID/hotel:$SERVICE-$GITHUB_SHA"
+          printf '%s' "$PUSH_KEY" | docker login registry.yandexcloud.net -u api_key --password-stdin
+          docker tag "kkochiyan/rsoi-lab5:$SERVICE-dev" "$image"
+          docker push "$image"
 
   autograding:
     name: Autograding
@@ -90,10 +102,56 @@ jobs:
           trap 'rm -f .env' EXIT
           docker compose down --volumes --remove-orphans
 
+  deploy:
+    name: Deploy to Yandex Cloud
+    needs: autograding
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && vars.LAB5_REGISTRY_ID != ''
+    runs-on: lab5-${{ github.run_id }}-${{ github.run_attempt }}
+    timeout-minutes: 25
+    concurrency: rsoi-lab5-cluster
+    env:
+      KUBE_CONTEXT: yc-rsoi-lab5
+      IMAGE: registry.yandexcloud.net/${{ vars.LAB5_REGISTRY_ID }}/hotel
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - name: Mask temporary Keycloak credentials
+        run: |
+          echo "::add-mask::$KEYCLOAK_TEST_PASSWORD"
+          echo "::add-mask::$KEYCLOAK_CLIENT_SECRET"
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Install checked Linux tools
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o kubectl https://dl.k8s.io/release/v1.35.1/bin/linux/amd64/kubectl
+          echo '36e2f4ac66259232341dd7866952d64a958846470f6a9a6a813b9117bd965207  kubectl' | sha256sum -c -
+          chmod +x kubectl
+          curl -fsSL --retry 3 -o helm.tgz https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz
+          echo 'd1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983  helm.tgz' | sha256sum -c -
+          tar -xzf helm.tgz --strip-components=1 linux-amd64/helm
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Install Newman
+        run: npm ci --prefix v2/postman --ignore-scripts --no-audit --no-fund
+      - name: Deploy the four Helm releases
+        run: |
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          cp k8s/ci/runner.kubeconfig "$KUBECONFIG"
+          chmod 600 "$KUBECONFIG"
+          bash k8s/deploy.sh apps
+      - name: Run real JWT and Postman tests through Traefik
+        run: bash k8s/test.sh in-cluster
+
   report:
     name: Report successful submission
-    needs: autograding
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [autograding, deploy]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/master' &&
+      needs.autograding.result == 'success' &&
+      (needs.deploy.result == 'success' || (vars.LAB5_REGISTRY_ID == '' && needs.deploy.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:

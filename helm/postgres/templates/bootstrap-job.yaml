@@ -12,6 +12,15 @@ spec:
     spec:
       automountServiceAccountToken: false
       restartPolicy: Never
+      # Use the same cached image as the ready database pod.
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: postgres
+                  app.kubernetes.io/instance: {{ .Release.Name | quote }}
       containers:
         - name: bootstrap
           image: {{ .Values.image | quote }}

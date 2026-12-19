@@ -7,6 +7,10 @@
 Вариант 2 — система бронирования отелей. [Настройка Keycloak](keycloak/README.md)
 и [запуск Gateway с проверкой JWT](gateway-service/README.md).
 
+**Для сдачи** используй [инструкцию по развёртыванию в Yandex Managed Kubernetes](DEPLOY.md).
+Команда `bash k8s/lab5.sh check` проверяет инструменты и Helm локально.
+Платный стенд создаётся только при явном запуске `up` и подтверждении.
+
 Gateway передаёт исходный Bearer-токен при каждом вызове
 [Reservation](reservation-service/README.md), [Payment](payment-service/README.md)
 и [Loyalty](loyalty-service/README.md). Каждый сервис проверяет подпись и владельца
@@ -59,7 +63,9 @@ Newman. На вкладке **Actions** открой шаг **Run Postman tests 
 результатов. При ошибке workflow покажет логи контейнеров. В конце он удалит
 тестовый стенд вместе с данными.
 
-Для самих тестов секреты репозитория не нужны. После успешных тестов при push
+Для самих тестов секреты репозитория не нужны. [Облачный деплой из Actions](DEPLOY.md#деплой-из-github-actions)
+включается отдельно для push в `master`. Он обновляет приложения и проверяет
+их через Ingress в уже существующем кластере. После успешных тестов при push
 в `master` шаг из шаблона ставит отметку за ЛР 5 в Google Sheets, только если
 настроен секрет `GOOGLE_API_KEY`. GitHub [закрыл Classroom](https://github.blog/changelog/2026-08-27-github-classroom-deprecated/),
 поэтому результат смотри в Actions. В [autograding.json](.github/classroom/autograding.json)

@@ -40,7 +40,7 @@
 							"urlencoded": [
 								{
 									"key": "scope",
-									"value": "openid",
+									"value": "openid profile email",
 									"type": "text"
 								},
 								{
@@ -59,24 +59,27 @@
 									"type": "text"
 								},
 								{
-									"key": "clientId",
+									"key": "client_id",
 									"value": "{{clientId}}",
 									"type": "text"
 								},
 								{
-									"key": "clientSecret",
+									"key": "client_secret",
 									"value": "{{clientSecret}}",
 									"type": "text"
 								}
 							]
 						},
 						"url": {
-							"raw": "{{identityProviderUrl}}/oauth/token",
+							"raw": "{{identityProviderUrl}}/realms/rsoi/protocol/openid-connect/token",
 							"host": [
 								"{{identityProviderUrl}}"
 							],
 							"path": [
-								"oauth",
+								"realms",
+								"rsoi",
+								"protocol",
+								"openid-connect",
 								"token"
 							]
 						}
@@ -916,7 +919,7 @@
 	"variable": [
 		{
 			"key": "serviceUrl",
-			"value": "http://localhost:8080"
+			"value": "http://127.0.0.1:8080"
 		},
 		{
 			"key": "hotelUid",

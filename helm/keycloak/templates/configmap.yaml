@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-realm
+data:
+  rsoi-realm.json: |
+    {{- required "Use --set-file realm=keycloak/rsoi-realm.json" .Values.realm | nindent 4 }}

@@ -1197,6 +1197,7 @@ FodyWeavers.xsd
 [Ll]ib64
 [Ll]ocal
 [Ss]cripts
+!/postgres/scripts/
 pyvenv.cfg
 pip-selfcheck.json
 

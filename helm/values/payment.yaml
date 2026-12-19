@@ -1,0 +1,15 @@
+image:
+  tag: payment-dev
+
+containerPort: 8060
+
+env:
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: payments
+  DB_USER: payment_app
+
+dbSecretName: payment-db
+
+migrations:
+  enabled: true

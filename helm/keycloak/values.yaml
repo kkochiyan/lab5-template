@@ -1,0 +1,6 @@
+image: quay.io/keycloak/keycloak:26.8.3
+hostname: http://keycloak:8080
+credentialsSecretName: keycloak-credentials
+
+# Supply the same realm as Docker Compose via --set-file realm=keycloak/rsoi-realm.json.
+realm: ""

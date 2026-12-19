@@ -1,0 +1,24 @@
+replicaCount: 1
+
+image:
+  repository: kkochiyan/rsoi-lab5
+  tag: dev
+  pullSecret: ""
+
+containerPort: 8080
+healthPath: /manage/health
+
+# Set JWT_ISSUER to the realm URL in the issued tokens when deploying the cluster.
+env:
+  JWT_ISSUER: http://keycloak:8080/realms/rsoi
+  JWT_AUDIENCE: hotel-booking
+  JWKS_URL: http://keycloak:8080/realms/rsoi/protocol/openid-connect/certs
+dbSecretName: ""
+
+migrations:
+  enabled: false
+  seed: false
+
+ingress:
+  enabled: false
+  className: traefik

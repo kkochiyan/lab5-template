@@ -1,0 +1,5 @@
+apiVersion: v2
+name: keycloak
+description: Development Keycloak for the hotel booking system
+type: application
+version: 0.1.0

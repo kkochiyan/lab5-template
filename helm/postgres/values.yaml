@@ -1,0 +1,25 @@
+image: postgres:17-alpine
+
+# Create this Secret in the same namespace before installing the chart.
+adminSecretName: postgres-admin
+
+storage:
+  size: 2Gi
+  # Empty uses the cluster's default StorageClass.
+  className: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+databases:
+  - name: reservations
+    user: reservation_app
+    secretName: reservation-db
+  - name: payments
+    user: payment_app
+    secretName: payment-db
+  - name: loyalties
+    user: loyalty_app
+    secretName: loyalty-db
